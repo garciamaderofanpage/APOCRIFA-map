@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+
+# Mapas exportados: contienen información del rol, no del código
+mapa.json
+mapa*.json

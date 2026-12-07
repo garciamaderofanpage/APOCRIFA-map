@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Mapa hexagonal</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; font-family: monospace; background: #14161b; }
+      canvas { display: block; cursor: grab; }
+      #toolbar { position: fixed; top: 8px; right: 8px; }
+      #toolbar button { background: #2a2f3a; color: #cdd3e0; border: 1px solid #4a5266; padding: 4px 10px; font-family: monospace; cursor: pointer; }
+      #panel { position: fixed; top: 44px; left: 8px; width: 250px; max-height: calc(100% - 60px); overflow-y: auto; box-sizing: border-box; background: #1c2029ee; color: #cdd3e0; border: 1px solid #333a48; padding: 8px; font-family: monospace; font-size: 12px; }
+      #panel h3 { margin: 0 0 8px; font-size: 13px; }
+      .amb { margin-bottom: 8px; }
+      .amb-top { display: flex; gap: 4px; margin-bottom: 4px; }
+      .amb-top input[type=text] { flex: 1; min-width: 0; }
+      .amb-top input[type=color] { width: 32px; height: 24px; padding: 0; }
+      .amb textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+      #panel input, #panel textarea, #panel button, #picker button { background: #2a2f3a; color: #cdd3e0; border: 1px solid #4a5266; font-family: monospace; }
+      #panel button, #picker button { cursor: pointer; padding: 3px 8px; }
+      #nuevo { width: 100%; }
+      #catalogo { position: fixed; inset: 0; z-index: 20; background: #000b; display: flex; align-items: center; justify-content: center; }
+      #catalogo[hidden] { display: none; }
+      #cat-caja { width: 800px; max-width: 94vw; max-height: 86vh; display: flex; flex-direction: column; background: #1c2029; color: #cdd3e0; border: 1px solid #333a48; font-family: monospace; font-size: 12px; }
+      #cat-cab { display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid #333a48; }
+      #cat-tabs { display: flex; gap: 4px; }
+      #cat-cuerpo { padding: 8px; overflow-y: auto; }
+      #catalogo input, #catalogo textarea, #catalogo select, #catalogo button { background: #2a2f3a; color: #cdd3e0; border: 1px solid #4a5266; font-family: monospace; font-size: 12px; }
+      #catalogo button { cursor: pointer; padding: 3px 10px; }
+      #catalogo button:disabled { opacity: 0.4; cursor: default; }
+      #catalogo button.activa { background: #3a4a66; border-color: #6cb6ff; }
+      #catalogo .amb { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #262b36; }
+      #catalogo .nuevo { margin-bottom: 10px; }
+      .prop { border-top: 1px solid #333a48; padding-top: 6px; margin-bottom: 6px; }
+      .prop-top { display: flex; gap: 4px; margin-bottom: 4px; }
+      #panel details { margin-bottom: 10px; }
+      #panel summary { cursor: pointer; font-weight: bold; font-size: 13px; margin-bottom: 6px; }
+      #panel select { background: #2a2f3a; color: #cdd3e0; border: 1px solid #4a5266; font-family: monospace; }
+      .cuenta { opacity: 0.6; }
+      .sel { margin-bottom: 6px; }
+      #editor .sel .titulo { display: block; opacity: 0.7; margin-bottom: 2px; }
+      .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+      .chip { background: #2a2f3a; border: 1px solid #4a5266; padding: 1px 4px; display: inline-flex; gap: 4px; align-items: center; }
+      #editor .chip button { border: none; background: none; padding: 0 2px; }
+      .sel-lista { max-height: 140px; overflow-y: auto; border: 1px solid #4a5266; background: #14161b; }
+      .sel-lista div { padding: 3px 6px; cursor: pointer; }
+      .sel-lista div:hover { background: #2a2f3a; }
+      .sel-lista .sel-vacio { opacity: 0.6; cursor: default; }
+      #picker { position: fixed; z-index: 10; background: #1c2029; color: #cdd3e0; border: 1px solid #4a5266; padding: 6px; display: flex; flex-direction: column; gap: 4px; max-height: 60vh; overflow-y: auto; font-family: monospace; font-size: 12px; }
+      #picker button { text-align: left; display: flex; align-items: center; gap: 6px; }
+      .sw { display: inline-block; width: 12px; height: 12px; border: 1px solid #0006; }
+      #editor { position: fixed; top: 44px; right: 8px; width: 290px; max-height: calc(100% - 60px); overflow-y: auto; box-sizing: border-box; background: #1c2029ee; color: #cdd3e0; border: 1px solid #333a48; padding: 8px; font-family: monospace; font-size: 12px; }
+      #editor-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+      #editor-cab h3 { margin: 0; font-size: 13px; }
+      #editor label { display: block; margin-bottom: 6px; }
+      #editor label span { display: block; opacity: 0.7; margin-bottom: 2px; }
+      #editor input[type=text], #editor textarea, #editor select { width: 100%; box-sizing: border-box; background: #2a2f3a; color: #cdd3e0; border: 1px solid #4a5266; font-family: monospace; }
+      #editor textarea { resize: vertical; }
+      #editor button { background: #2a2f3a; color: #cdd3e0; border: 1px solid #4a5266; font-family: monospace; cursor: pointer; }
+      #editor .chk { display: flex; align-items: center; gap: 6px; }
+      #editor fieldset { border: 1px solid #333a48; margin: 0 0 8px; padding: 6px; }
+      #info { position: fixed; top: 8px; left: 8px; background: #000a; color: #cdd3e0; padding: 4px 8px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="toolbar">
+      <button id="abrir-catalogo">Catálogo</button>
+      <button id="export">Exportar</button>
+      <button id="import">Importar</button>
+      <input id="file" type="file" accept=".json,application/json" hidden />
+    </div>
+    <div id="info">Arrastrar vacío: mover mapa · Arrastrar hexágono: moverlo · Rueda: zoom · Doble clic: añadir · Supr: borrar</div>
+    <div id="panel">
+      <details open>
+        <summary>Ambientes</summary>
+        <div id="lista"></div>
+        <button id="nuevo">+ Nuevo ambiente</button>
+      </details>
+    </div>
+    <div id="editor" hidden>
+      <div id="editor-cab">
+        <h3 id="editor-titulo"></h3>
+        <button id="editor-cerrar" title="Cerrar">✕</button>
+      </div>
+      <div id="editor-cuerpo"></div>
+    </div>
+    <div id="catalogo" hidden>
+      <div id="cat-caja">
+        <div id="cat-cab">
+          <div id="cat-tabs">
+            <button data-tab="patrones">Patrones</button>
+            <button data-tab="campeones">Campeones</button>
+            <button data-tab="misiones">Misiones</button>
+          </div>
+          <button id="cat-cerrar" title="Cerrar (Esc)">✕</button>
+        </div>
+        <div id="cat-cuerpo"></div>
+      </div>
+    </div>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>
